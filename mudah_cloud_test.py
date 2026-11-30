@@ -15,7 +15,7 @@ st.info(
     "No listing extraction or evidence collection."
 )
 
-URL = "https://www.mudah.my/"
+URL = "https://www.mudah.my/iphone-16-256gb-116418703.htm"
 
 st.write("Target:", URL)
 
@@ -40,7 +40,7 @@ if st.button("Test Cloud Connection"):
         })
 
         if response.status_code == 200:
-            st.success("Homepage is reachable.")
+            st.success("Individual listing endpoint is reachable.")
 
         elif response.status_code in (401, 403, 429):
             st.warning("Access restricted or rate limited.")
