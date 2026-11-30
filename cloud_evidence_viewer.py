@@ -72,10 +72,58 @@ def show_cloud_evidence():
             record["case_id"], []
         ).append(record)
 
+    import re
+
     for case_id, items in cases.items():
 
+        # Keep supporting artifacts available for PDF generation.
+        all_case_items = [
+            record for record in records
+            if record["case_id"] == case_id
+        ]
+
+        primary_prefixes = {
+            record["original_filename"][:-5]
+            for record in items
+            if record["platform"] == "Carousell"
+            and record["original_filename"].endswith(
+                "_carousell_api.json"
+            )
+        }
+
+        def is_supporting_artifact(record):
+
+            if record["platform"] != "Carousell":
+                return False
+
+            filename = record["original_filename"]
+
+            for prefix in primary_prefixes:
+
+                if filename == prefix + "_metadata.json":
+                    return True
+
+                if re.fullmatch(
+                    re.escape(prefix)
+                    + r"_image_[0-9]+\\.(jpg|jpeg|png)",
+                    filename,
+                    flags=re.IGNORECASE
+                ):
+                    return True
+
+            return False
+
+        items = [
+            record for record in items
+            if not is_supporting_artifact(record)
+        ]
+
+        if not items:
+            continue
+
+
         with st.expander(
-            f"{case_id} — {len(items)} Evidence File(s)"
+            f"{case_id} — {len(items)} Evidence Record(s)"
         ):
 
             for item in items:
@@ -214,7 +262,7 @@ def show_cloud_evidence():
                                         prefix = filename[:-5]
 
                                         matching_images = [
-                                            photo for photo in items
+                                            photo for photo in all_case_items
                                             if photo["platform"] == "Carousell"
                                             and photo["target_url"] == item["target_url"]
                                             and photo["original_filename"].startswith(
