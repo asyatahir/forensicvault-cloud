@@ -1,15 +1,30 @@
 import streamlit as st
 
 from carousell_dataset_reader import retrieve_carousell_dataset
+from collection_security import (
+    allow_collection_attempt,
+    collection_lock
+)
 
 
-def show_carousell_dataset():
+def show_carousell_dataset(current_user):
+
+    if not current_user or current_user.get("role") != "investigator":
+        st.error("Unauthorized access.")
+        return
+
+    user_id = current_user["id"]
+
+    previous = st.session_state.get("carousell_dataset_result")
+
+    if previous and previous.get("owner_id") != user_id:
+        st.session_state.pop("carousell_dataset_result", None)
 
     st.subheader("Carousell API Retrieval")
 
     st.info(
-        "Retrieve an existing Carousell dataset through Apify. "
-        "This feature does not start a new scraping run."
+        "Retrieve existing Carousell evidence through Apify. "
+        "No new scraping run is started."
     )
 
     with st.form("carousell_dataset_form"):
@@ -38,35 +53,60 @@ def show_carousell_dataset():
 
         else:
             try:
-                with st.spinner("Retrieving API dataset..."):
 
-                    result = retrieve_carousell_dataset(
-                        dataset_id.strip()
+                if not allow_collection_attempt(user_id):
+                    st.warning(
+                        "Collection limit reached. "
+                        "Please wait five minutes."
                     )
+                    return
 
-                    st.session_state["carousell_dataset_result"] = result
+                with collection_lock() as acquired:
+
+                    if not acquired:
+                        st.warning("Collection system is busy.")
+                        return
+
+                    with st.spinner("Retrieving API dataset..."):
+
+                        result = retrieve_carousell_dataset(
+                            dataset_id.strip()
+                        )
+
+                        result["owner_id"] = user_id
+
+                        st.session_state[
+                            "carousell_dataset_result"
+                        ] = result
 
             except Exception:
                 st.error(
                     "Dataset retrieval failed. "
-                    "Check your dataset ID and API configuration."
+                    "Check API configuration and dataset access."
                 )
 
     result = st.session_state.get("carousell_dataset_result")
 
-    if result:
+    if result and result.get("owner_id") == user_id:
 
         st.success("API dataset retrieved successfully.")
 
         col1, col2 = st.columns(2)
 
-        col1.metric("Listing Records", result["record_count"])
-        col2.metric("Evidence Size", f'{result["response_size"]} B')
+        col1.metric(
+            "Listing Records",
+            result["record_count"]
+        )
+
+        col2.metric(
+            "Evidence Size",
+            f'{result["response_size"]} B'
+        )
 
         st.write("**Source:**", result["source_type"])
         st.write("**Retrieved at:**", result["retrieved_at"])
-        st.write("**SHA-256 Hash**")
 
+        st.write("**SHA-256 Hash**")
         st.code(result["sha256"], language=None)
 
         st.download_button(
@@ -78,10 +118,13 @@ def show_carousell_dataset():
         )
 
         st.caption(
-            "Existing dataset retrieval only. "
-            "Evidence has not been registered on the blockchain."
+            "Retrieved evidence is held temporarily "
+            "in your session. No blockchain registration "
+            "has been performed."
         )
 
         if st.button("Clear Retrieved Evidence"):
-            st.session_state.pop("carousell_dataset_result", None)
+            st.session_state.pop(
+                "carousell_dataset_result", None
+            )
             st.rerun()

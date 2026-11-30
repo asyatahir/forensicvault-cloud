@@ -331,6 +331,9 @@ if current_user is None:
 with st.sidebar:
     st.caption(f"Signed in: {current_user['name']} ({current_user['role']})")
     if st.button('Log out', key='logout_button'):
+        st.session_state.pop("carousell_dataset_result", None)
+        st.session_state.pop("carousell_demo_result", None)
+        st.session_state.pop("carousell_preservation_result", None)
         st.session_state.auth_user_id = None
         st.session_state.current_page = 'Dashboard'
         st.rerun()
@@ -692,7 +695,9 @@ elif current_user['role'] == 'investigator':
 
         elif collection_method == "Carousell API Retrieval":
             from carousell_dataset_viewer import show_carousell_dataset
-            show_carousell_dataset()
+            show_carousell_dataset(current_user)
+            from carousell_preservation_viewer import show_carousell_preservation
+            show_carousell_preservation(current_user)
         elif collection_method == "Carousell API Demo":
             from carousell_demo_viewer import show_carousell_demo
             show_carousell_demo()
