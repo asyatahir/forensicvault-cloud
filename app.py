@@ -871,7 +871,38 @@ elif current_user['role'] == 'investigator':
 
                         st.write("**Case ID:**", case_id)
 
-                        for item in results:
+                        display_results = results
+
+                        if platform == "Carousell":
+
+                            primary_results = [
+                                item for item in results
+                                if item["original_filename"].endswith(
+                                    "_carousell_api.json"
+                                )
+                            ]
+
+                            if primary_results:
+                                display_results = primary_results
+
+                                image_count = sum(
+                                    item["original_filename"].lower().endswith(
+                                        (".jpg", ".jpeg", ".png")
+                                    )
+                                    for item in results
+                                )
+
+                                st.caption(
+                                    f"Listing information, acquisition metadata "
+                                    f"and {image_count} product photograph(s) preserved."
+                                )
+
+                                st.info(
+                                    "Open Evidence Records to retrieve the "
+                                    "complete investigation PDF report."
+                                )
+
+                        for item in display_results:
 
                             with st.expander(
                                 item["original_filename"]
