@@ -683,13 +683,16 @@ elif current_user['role'] == 'investigator':
 
         collection_method = st.radio(
             "Collection Method",
-            ["Automatic Collection", "Manual Upload", "Carousell API Demo"],
+            ["Automatic Collection", "Manual Upload", "Carousell API Demo", "Carousell API Retrieval"],
             horizontal=True
         )
 
         if collection_method == "Manual Upload":
             show_manual_upload()
 
+        elif collection_method == "Carousell API Retrieval":
+            from carousell_dataset_viewer import show_carousell_dataset
+            show_carousell_dataset()
         elif collection_method == "Carousell API Demo":
             from carousell_demo_viewer import show_carousell_demo
             show_carousell_demo()
