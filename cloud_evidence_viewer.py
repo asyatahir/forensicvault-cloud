@@ -103,11 +103,11 @@ def show_cloud_evidence():
                 if filename == prefix + "_metadata.json":
                     return True
 
-                if re.fullmatch(
-                    re.escape(prefix)
-                    + r"_image_[0-9]+\\.(jpg|jpeg|png)",
-                    filename,
-                    flags=re.IGNORECASE
+                if (
+                    filename.startswith(prefix + "_image_")
+                    and filename.lower().endswith(
+                        (".jpg", ".jpeg", ".png")
+                    )
                 ):
                     return True
 
