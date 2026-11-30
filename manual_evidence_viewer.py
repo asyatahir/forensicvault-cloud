@@ -6,7 +6,6 @@ from url_validator import (
     valid_case_id,
     normalize_carousell_url,
     normalize_telegram_target,
-    normalize_souq_url
 )
 
 
@@ -21,14 +20,13 @@ def show_manual_upload():
 
     platform = st.selectbox(
         "Evidence Source",
-        ["Carousell", "Telegram", "IIUM Souq"],
+        ["Carousell", "Telegram"],
         key="manual_evidence_platform"
     )
 
     platform_placeholders = {
         "Carousell": "https://www.carousell.com.my/...",
         "Telegram": "https://t.me/channelname",
-        "IIUM Souq": "https://souq.iium.edu.my/...",
     }
 
     with st.form("manual_collection_form"):
@@ -87,8 +85,6 @@ def show_manual_upload():
         try:
             if platform == "Carousell":
                 target = normalize_carousell_url(target)
-            elif platform == "IIUM Souq":
-                target = normalize_souq_url(target)
             else:
                 target = normalize_telegram_target(target)
 
