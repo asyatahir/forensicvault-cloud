@@ -832,6 +832,20 @@ elif current_user['role'] == 'investigator':
                                     evidence, platform
                                 )
 
+                                if platform == "Carousell" and results and all(
+                                    item["blockchain_status"] == "Registered"
+                                    for item in results
+                                ):
+                                    from pathlib import Path
+
+                                    vault = Path("local_vault").resolve()
+
+                                    for artifact in evidence["artifact_paths"]:
+                                        artifact_path = Path(artifact).resolve()
+
+                                        if artifact_path.parent == vault:
+                                            artifact_path.unlink(missing_ok=True)
+
                         stage = "Evidence results display"
                         if all(
                             item["blockchain_status"] == "Registered"
