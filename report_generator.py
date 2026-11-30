@@ -181,7 +181,150 @@ def generate_evidence_report(
                 story.append(Paragraph(text, body_style))
                 story.append(Spacer(1, 7))
 
-        render_content(content)
+        def add_section(title, fields):
+            story.append(Spacer(1, 12))
+
+            heading = ParagraphStyle(
+                "SectionHeading",
+                parent=body_style,
+                textColor=colors.white,
+                fontSize=11,
+                leading=15
+            )
+
+            header = Table(
+                [[Paragraph(safe(title), heading)]],
+                colWidths=[490]
+            )
+
+            header.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, -1),
+                 colors.HexColor("#173A70")),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 8)
+            ]))
+
+            story.append(header)
+            story.append(Spacer(1, 5))
+
+            for label, value in fields:
+                story.append(Paragraph(
+                    "<b>" + safe(label) + "</b>",
+                    body_style
+                ))
+
+                if isinstance(value, list):
+                    value = ", ".join(
+                        str(v) for v in value
+                    )
+
+                if value is None or value == "":
+                    value = "Not available"
+
+                story.append(Paragraph(
+                    safe(value).replace("\\n", "<br/>"),
+                    body_style
+                ))
+
+                story.append(Spacer(1, 6))
+
+        is_carousell_listing = (
+            source == "Carousell"
+            and isinstance(content, list)
+            and len(content) > 0
+            and isinstance(content[0], dict)
+            and "listingId" in content[0]
+        )
+
+        if is_carousell_listing:
+
+            for listing in content:
+
+                add_section("01 - Seller Profile", [
+                    ("Seller Username",
+                     listing.get("sellerName")),
+                    ("Store / Display Name",
+                     listing.get("storeName")),
+                    ("Seller Profile URL",
+                     listing.get("sellerProfileUrl")),
+                    ("Seller Rating",
+                     listing.get("sellerRating")),
+                    ("Total Seller Reviews",
+                     listing.get("sellerReviewCount")),
+                    ("Seller Account Age",
+                     listing.get("sellerAccountAge")),
+                    ("Seller Location",
+                     listing.get("location"))
+                ])
+
+                add_section("02 - Product Listing", [
+                    ("Listing Name",
+                     listing.get("title")),
+                    ("Listing ID",
+                     listing.get("listingId")),
+                    ("Price",
+                     listing.get("price")),
+                    ("Condition",
+                     listing.get("condition")),
+                    ("Category",
+                     listing.get("categoryBreadcrumbs")),
+                    ("Availability",
+                     listing.get("availability")),
+                    ("Posted At (as reported at capture)",
+                     listing.get("postedAt")),
+                    ("Buyer Protection",
+                     listing.get("isBuyerProtection")),
+                    ("Original Listing URL",
+                     listing.get("listingUrl")),
+                    ("Product Description",
+                     listing.get("description"))
+                ])
+
+                images = listing.get("images") or []
+
+                if not isinstance(images, list):
+                    images = [images]
+
+                references = [
+                    ("Seller Profile",
+                     listing.get("sellerProfileUrl")),
+                    ("Original Listing",
+                     listing.get("listingUrl")),
+                    ("Buyer Identity",
+                     "Not available from public listing"),
+                    ("Product Image References",
+                     len(images))
+                ]
+
+                for index, image in enumerate(images, 1):
+                    references.append(
+                        (f"Product Image URL {index}", image)
+                    )
+
+                add_section(
+                    "03 - Investigation References",
+                    references
+                )
+
+                add_section(
+                    "04 - Acquisition Information", [
+                        ("Reported Capture Time",
+                         listing.get("scrapedAt")),
+                        ("Collection Method",
+                         "Third-party API"),
+                        ("Original Evidence File",
+                         original_filename),
+                        ("SHA-256 Hash",
+                         evidence_hash),
+                        ("Blockchain Transaction",
+                         transaction_hash),
+                        ("Verification Status",
+                         verification_status)
+                    ]
+                )
+
+        else:
+            render_content(content)
 
         story.append(Spacer(1, 18))
         story.append(Paragraph(

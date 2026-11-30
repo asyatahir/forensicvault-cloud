@@ -195,7 +195,12 @@ def show_cloud_evidence():
 
                             if filename.lower().endswith(
                                 (".json", ".txt")
-                            ) and capture_status != "Invalid":
+                            ) and (
+                                capture_status != "Invalid"
+                                and not filename.lower().endswith(
+                                    "_metadata.json"
+                                )
+                            ):
 
                                 try:
                                     pdf_bytes = generate_evidence_report(
