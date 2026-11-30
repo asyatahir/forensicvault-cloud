@@ -4,6 +4,7 @@ import streamlit as st
 
 from collection_database import get_collected_evidence
 from evidence_reader import read_evidence
+from report_generator import generate_evidence_report
 
 
 def show_cloud_evidence():
@@ -190,6 +191,48 @@ def show_cloud_evidence():
                                     st.warning(
                                         "JSON preview unavailable. "
                                         "The original file can still be downloaded."
+                                    )
+
+                            if filename.lower().endswith(
+                                (".json", ".txt")
+                            ) and capture_status != "Invalid":
+
+                                try:
+                                    pdf_bytes = generate_evidence_report(
+                                        case_id=item["case_id"],
+                                        source=item["platform"],
+                                        target_url=item["target_url"],
+                                        evidence_hash=actual_hash,
+                                        collection_time=item["captured_at"],
+                                        verification_status=(
+                                            "SHA-256 matches stored hash. "
+                                            f"Recorded blockchain status: {status}. "
+                                            f"Capture status: {capture_status}. "
+                                            "Independent blockchain verification "
+                                            "not performed during report generation."
+                                        ),
+                                        transaction_hash=item.get(
+                                            "transaction_hash"
+                                        ),
+                                        evidence_content=file_bytes,
+                                        original_filename=filename
+                                    )
+
+                                    st.download_button(
+                                        "Download Evidence Report (PDF)",
+                                        data=pdf_bytes,
+                                        file_name=(
+                                            f"ForensicVault_{evidence_id}_Report.pdf"
+                                        ),
+                                        mime="application/pdf",
+                                        key=f"pdf_report_{evidence_id}",
+                                        type="primary"
+                                    )
+
+                                except Exception:
+                                    st.warning(
+                                        "PDF report generation unavailable. "
+                                        "Original evidence remains available."
                                     )
 
                             st.download_button(

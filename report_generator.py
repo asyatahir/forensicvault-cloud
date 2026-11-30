@@ -19,7 +19,9 @@ def generate_evidence_report(
     evidence_hash,
     collection_time,
     verification_status="Not verified",
-    transaction_hash=None
+    transaction_hash=None,
+    evidence_content=None,
+    original_filename=None
 ):
     """Generate a forensic evidence summary PDF in memory."""
 
@@ -89,7 +91,7 @@ def generate_evidence_report(
         for field, value in rows
     ]
 
-    table = Table(table_data, colWidths=[145, 355], repeatRows=1)
+    table = Table(table_data, colWidths=[135, 355], repeatRows=1)
 
     table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#173A70")),
@@ -107,6 +109,89 @@ def generate_evidence_report(
 
     story.append(table)
     story.append(Spacer(1, 22))
+
+    if original_filename:
+        story.append(Paragraph(
+            "Original Evidence File", styles["Heading3"]
+        ))
+        story.append(Paragraph(
+            safe(original_filename), body_style
+        ))
+
+    if evidence_content is not None:
+        story.append(Spacer(1, 12))
+        story.append(Paragraph(
+            "Extracted Evidence Content", styles["Heading2"]
+        ))
+
+        import json
+
+        try:
+            content = json.loads(
+                evidence_content.decode("utf-8")
+            )
+        except (ValueError, UnicodeError):
+            content = evidence_content.decode(
+                "utf-8", errors="replace"
+            )
+
+        field_labels = {
+            "title": "Product Name",
+            "price": "Price",
+            "sellerName": "Seller Name",
+            "sellerProfileUrl": "Seller Profile",
+            "listingId": "Listing ID",
+            "listingUrl": "Listing URL",
+            "description": "Description",
+            "condition": "Condition",
+            "scrapedAt": "Reported Capture Time",
+            "postedAt": "Posted At",
+            "message_id": "Message ID",
+            "text": "Message Content",
+            "timestamp": "Timestamp",
+            "source_url": "Source URL"
+        }
+
+        def render_content(value, depth=0):
+            if isinstance(value, dict):
+                for key, item in value.items():
+                    label = field_labels.get(
+                        key,
+                        key.replace("_", " ").title()
+                    )
+
+                    story.append(Paragraph(
+                        "<b>" + safe(label) + "</b>",
+                        body_style
+                    ))
+
+                    render_content(item, depth + 1)
+
+            elif isinstance(value, list):
+                for index, item in enumerate(value, 1):
+                    story.append(Spacer(1, 8))
+                    story.append(Paragraph(
+                        f"Record {index}",
+                        styles["Heading3"]
+                    ))
+                    render_content(item, depth + 1)
+
+            else:
+                text = safe(value).replace("\\n", "<br/>")
+                story.append(Paragraph(text, body_style))
+                story.append(Spacer(1, 7))
+
+        render_content(content)
+
+        story.append(Spacer(1, 18))
+        story.append(Paragraph(
+            "This PDF is a readable derivative of the "
+            "preserved evidence. The registered SHA-256 "
+            "hash refers to the original evidence file, "
+            "not this generated PDF.",
+            body_style
+        ))
+        story.append(Spacer(1, 12))
 
     story.append(Paragraph("Forensic Integrity Note", styles["Heading3"]))
     story.append(Paragraph(
