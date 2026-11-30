@@ -17,6 +17,17 @@ def retrieve_carousell_dataset(dataset_id):
     if not re.fullmatch(r"[A-Za-z0-9]{10,50}", dataset_id):
         raise ValueError("Invalid dataset ID.")
 
+    allowed_datasets = {
+        item.strip()
+        for item in os.getenv(
+            "APIFY_ALLOWED_DATASETS", ""
+        ).split(",")
+        if item.strip()
+    }
+
+    if dataset_id not in allowed_datasets:
+        raise PermissionError("Dataset access is not approved.")
+
     token = os.getenv("APIFY_API_TOKEN")
 
     if not token:
