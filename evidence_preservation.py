@@ -1,4 +1,3 @@
-import time
 
 from datetime import datetime, timezone
 
@@ -14,7 +13,6 @@ from blockchain import store_on_blockchain
 
 def preserve_collected_evidence(evidence, platform):
 
-    preservation_start = time.perf_counter()
     results = []
 
     artifact_paths = evidence.get("artifact_paths")
@@ -48,7 +46,6 @@ def preserve_collected_evidence(evidence, platform):
 
     for artifact_path in artifact_paths:
 
-        upload_start = time.perf_counter()
         # Upload and verify cloud evidence
         metadata = save_captured_evidence(
             artifact_path
@@ -71,8 +68,6 @@ def preserve_collected_evidence(evidence, platform):
         metadata["blockchain_status"] = "Pending"
         metadata["transaction_hash"] = None
 
-        print(f'[PERFORMANCE] Cloud upload and record: {time.perf_counter() - upload_start:.2f}s', flush=True)
-        blockchain_start = time.perf_counter()
         # Register evidence hash on Sepolia
         try:
             transaction_hash = store_on_blockchain(
@@ -103,8 +98,6 @@ def preserve_collected_evidence(evidence, platform):
                 "manual confirmation."
             )
 
-        print(f'[PERFORMANCE] Blockchain attempt: {time.perf_counter() - blockchain_start:.2f}s', flush=True)
         results.append(metadata)
 
-    print(f'[PERFORMANCE] Total preservation: {time.perf_counter() - preservation_start:.2f}s', flush=True)
     return results
