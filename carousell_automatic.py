@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import uuid
+from carousell_images import collect_listing_images
 
 from carousell_api_collector import (
     ACTOR_ID,
@@ -73,6 +74,10 @@ def collect_carousell_evidence(target_url, case_id):
     with raw_path.open("xb") as file:
         file.write(raw)
 
+    image_paths, image_records = collect_listing_images(
+        listing, vault, prefix
+    )
+
     metadata = {
         "case_id": case_id,
         "platform": "Carousell",
@@ -85,7 +90,9 @@ def collect_carousell_evidence(target_url, case_id):
         "provenance": provenance,
         "original_html_collected": False,
         "screenshot_collected": False,
-        "image_files_collected": False
+        "image_files_collected": bool(image_paths),
+        "image_count": len(image_paths),
+        "image_acquisition": image_records
     }
 
     with metadata_path.open("x", encoding="utf-8") as file:
@@ -98,7 +105,8 @@ def collect_carousell_evidence(target_url, case_id):
         "raw_response": raw,
         "artifact_paths": [
             str(raw_path),
-            str(metadata_path)
+            str(metadata_path),
+            *image_paths
         ],
         "sha256": calculate_sha256(raw),
         "provenance": provenance,

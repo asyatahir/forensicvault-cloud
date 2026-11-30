@@ -203,6 +203,67 @@ def show_cloud_evidence():
                             ):
 
                                 try:
+                                    evidence_images = []
+
+                                    if (
+                                        item["platform"] == "Carousell"
+                                        and filename.endswith(
+                                            "_carousell_api.json"
+                                        )
+                                    ):
+                                        prefix = filename[:-5]
+
+                                        matching_images = [
+                                            photo for photo in items
+                                            if photo["platform"] == "Carousell"
+                                            and photo["target_url"] == item["target_url"]
+                                            and photo["original_filename"].startswith(
+                                                prefix + "_image_"
+                                            )
+                                            and photo["original_filename"].lower().endswith(
+                                                (".jpg", ".jpeg", ".png")
+                                            )
+                                            and photo.get("capture_status") != "Invalid"
+                                        ]
+
+                                        matching_images.sort(
+                                            key=lambda photo:
+                                            photo["original_filename"]
+                                        )
+
+                                        for photo in matching_images[:3]:
+                                            try:
+                                                image_bytes = read_evidence(
+                                                    photo["file_path"]
+                                                )
+
+                                                image_hash = hashlib.sha256(
+                                                    image_bytes
+                                                ).hexdigest()
+
+                                                if image_hash != photo["sha256"]:
+                                                    st.warning(
+                                                        "A photograph failed "
+                                                        "integrity verification."
+                                                    )
+                                                    continue
+
+                                                evidence_images.append({
+                                                    "data": image_bytes,
+                                                    "filename": photo["original_filename"],
+                                                    "sha256": image_hash,
+                                                    "status": photo["blockchain_status"],
+                                                    "transaction_hash": photo.get(
+                                                        "transaction_hash"
+                                                    )
+                                                })
+
+                                            except Exception:
+                                                st.warning(
+                                                    "A preserved photograph "
+                                                    "could not be retrieved."
+                                                )
+
                                     pdf_bytes = generate_evidence_report(
                                         case_id=item["case_id"],
                                         source=item["platform"],
@@ -220,7 +281,8 @@ def show_cloud_evidence():
                                             "transaction_hash"
                                         ),
                                         evidence_content=file_bytes,
-                                        original_filename=filename
+                                        original_filename=filename,
+                                        evidence_images=evidence_images
                                     )
 
                                     st.download_button(

@@ -77,7 +77,7 @@ def save_captured_evidence(source_path):
 
     extension = source_path.suffix.lower()
 
-    if extension not in {".png", ".html", ".txt", ".json"}:
+    if extension not in {".png", ".jpg", ".jpeg", ".html", ".txt", ".json"}:
         raise ValueError(
             "Unsupported captured evidence type."
         )

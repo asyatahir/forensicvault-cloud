@@ -21,7 +21,8 @@ def generate_evidence_report(
     verification_status="Not verified",
     transaction_hash=None,
     evidence_content=None,
-    original_filename=None
+    original_filename=None,
+    evidence_images=None
 ):
     """Generate a forensic evidence summary PDF in memory."""
 
@@ -237,6 +238,77 @@ def generate_evidence_report(
         )
 
         if is_carousell_listing:
+            from reportlab.platypus import Image as PDFImage
+
+            story.append(Spacer(1, 12))
+            story.append(Paragraph(
+                "Preserved Product Photographs",
+                styles["Heading2"]
+            ))
+
+            if not evidence_images:
+                story.append(Paragraph(
+                    "No verified photograph files are available "
+                    "for this acquisition.",
+                    body_style
+                ))
+
+            for index, photo in enumerate(
+                evidence_images or [], 1
+            ):
+                try:
+                    image = PDFImage(
+                        BytesIO(photo["data"])
+                    )
+
+                    scale = min(
+                        350 / image.imageWidth,
+                        280 / image.imageHeight,
+                        1
+                    )
+
+                    image.drawWidth = image.imageWidth * scale
+                    image.drawHeight = image.imageHeight * scale
+                    image.hAlign = "CENTER"
+
+                    story.append(Spacer(1, 10))
+                    story.append(Paragraph(
+                        f"Photograph {index}",
+                        styles["Heading3"]
+                    ))
+
+                    story.append(image)
+
+                    story.append(Paragraph(
+                        "Original file: " +
+                        safe(photo["filename"]),
+                        body_style
+                    ))
+
+                    story.append(Paragraph(
+                        "SHA-256: " +
+                        safe(photo["sha256"]),
+                        body_style
+                    ))
+
+                    story.append(Paragraph(
+                        "Recorded blockchain status: " +
+                        safe(photo["status"]),
+                        body_style
+                    ))
+
+                    story.append(Paragraph(
+                        "Transaction: " +
+                        safe(photo["transaction_hash"]),
+                        body_style
+                    ))
+
+                except Exception:
+                    story.append(Paragraph(
+                        "Photograph preview unavailable.",
+                        body_style
+                    ))
+
 
             for listing in content:
 
