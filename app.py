@@ -708,17 +708,25 @@ elif current_user['role'] == 'investigator':
             )
 
 
+            import os
+
+            collection_available = True
+
             if platform == "Carousell":
                 from carousell_api_collector import is_carousell_api_enabled
 
-                if not is_carousell_api_enabled() or os.getenv(
-                    "CAROUSELL_ACCESS_AUTHORIZED", "false"
-                ).strip().lower() != "true":
+                collection_available = (
+                    is_carousell_api_enabled()
+                    and os.getenv(
+                        "CAROUSELL_ACCESS_AUTHORIZED", "false"
+                    ).strip().lower() == "true"
+                )
+
+                if not collection_available:
                     st.info(
-                        "Automatic Carousell collection is currently unavailable. "
+                        "Automatic Carousell collection is not enabled. "
                         "Manual Upload remains available."
                     )
-                    st.stop()
 
             with st.form("collection_form"):
                 case_id = st.text_input(
@@ -736,6 +744,7 @@ elif current_user['role'] == 'investigator':
                     "Collect & Preserve Evidence",
                     type="primary",
                     use_container_width=True,
+                    disabled=not collection_available,
                 )
             st.caption(
                 "Evidence artifacts are preserved in Supabase. "
