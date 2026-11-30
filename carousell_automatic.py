@@ -1,3 +1,4 @@
+import time
 import json
 import re
 from decimal import Decimal
@@ -28,6 +29,8 @@ def collect_carousell_evidence(target_url, case_id):
     )
 
     # Requires enabled API and confirmed authorization.
+    total_start = time.perf_counter()
+    api_start = time.perf_counter()
     client = get_apify_client()
 
     run = client.actor(ACTOR_ID).call(
@@ -45,6 +48,7 @@ def collect_carousell_evidence(target_url, case_id):
     )
 
     raw, provenance = retrieve_apify_dataset(client, run)
+    print(f'[PERFORMANCE] Apify: {time.perf_counter() - api_start:.2f}s', flush=True)
 
     listing = json.loads(raw)[0]
 
@@ -74,9 +78,12 @@ def collect_carousell_evidence(target_url, case_id):
     with raw_path.open("xb") as file:
         file.write(raw)
 
+    image_start = time.perf_counter()
     image_paths, image_records = collect_listing_images(
         listing, vault, prefix
     )
+
+    print(f'[PERFORMANCE] Images: {time.perf_counter() - image_start:.2f}s', flush=True)
 
     metadata = {
         "case_id": case_id,
@@ -97,6 +104,8 @@ def collect_carousell_evidence(target_url, case_id):
 
     with metadata_path.open("x", encoding="utf-8") as file:
         json.dump(metadata, file, indent=4)
+
+    print(f'[PERFORMANCE] Total collection: {time.perf_counter() - total_start:.2f}s', flush=True)
 
     return {
         "case_id": case_id,
