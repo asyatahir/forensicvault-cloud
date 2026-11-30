@@ -37,7 +37,7 @@ def allow_collection_attempt(user_id):
                                 <= NOW() - INTERVAL '5 minutes'
                             THEN 1
                             ELSE LEAST(
-                                collection_attempts.attempt_count + 1, 4
+                                collection_attempts.attempt_count + 1, 11
                             )
                         END,
 
@@ -53,7 +53,7 @@ def allow_collection_attempt(user_id):
                     RETURNING attempt_count
                 """, (user_id,))
 
-                return cursor.fetchone()["attempt_count"] <= 3
+                return cursor.fetchone()["attempt_count"] <= 10
 
 
 from contextlib import contextmanager
