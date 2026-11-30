@@ -686,21 +686,12 @@ elif current_user['role'] == 'investigator':
 
         collection_method = st.radio(
             "Collection Method",
-            ["Automatic Collection", "Manual Upload", "Carousell API Demo", "Carousell API Retrieval"],
+            ["Automatic Collection", "Manual Upload"],
             horizontal=True
         )
 
         if collection_method == "Manual Upload":
             show_manual_upload()
-
-        elif collection_method == "Carousell API Retrieval":
-            from carousell_dataset_viewer import show_carousell_dataset
-            show_carousell_dataset(current_user)
-            from carousell_preservation_viewer import show_carousell_preservation
-            show_carousell_preservation(current_user)
-        elif collection_method == "Carousell API Demo":
-            from carousell_demo_viewer import show_carousell_demo
-            show_carousell_demo()
 
         else:
             st.markdown(
@@ -709,30 +700,25 @@ elif current_user['role'] == 'investigator':
             )
             import os
 
-            browser_enabled = (
-                os.getenv(
-                    "ENABLE_BROWSER_COLLECTION", "false"
-                ).lower() == "true"
-            )
-
-
-            available_platforms = ["Telegram"]
-
-            if browser_enabled:
-                available_platforms.insert(0, "Carousell")
-
-
-            if not browser_enabled:
-                st.info(
-                    "For Carousell evidence, please use Manual Upload."
-                )
-
+            available_platforms = ["Carousell", "Telegram"]
 
             platform = st.selectbox(
                 "Evidence Source",
                 available_platforms,
             )
 
+
+            if platform == "Carousell":
+                from carousell_api_collector import is_carousell_api_enabled
+
+                if not is_carousell_api_enabled() or os.getenv(
+                    "CAROUSELL_ACCESS_AUTHORIZED", "false"
+                ).strip().lower() != "true":
+                    st.info(
+                        "Automatic Carousell collection is currently unavailable. "
+                        "Manual Upload remains available."
+                    )
+                    st.stop()
 
             with st.form("collection_form"):
                 case_id = st.text_input(
@@ -807,15 +793,14 @@ elif current_user['role'] == 'investigator':
                             ):
                                 stage = "Source evidence collection"
                                 if platform == "Carousell":
-                                    driver = setup_driver()
-                                    try:
-                                        evidence = extract_evidence(
-                                            driver,
-                                            target,
-                                            case_id,
-                                        )
-                                    finally:
-                                        driver.quit()
+                                    from carousell_automatic import (
+                                        collect_carousell_evidence
+                                    )
+
+                                    evidence = collect_carousell_evidence(
+                                        target,
+                                        case_id,
+                                    )
                                 else:
                                     import os
 
