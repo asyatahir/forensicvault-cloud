@@ -406,6 +406,93 @@ def process_simulated_apify_run(client, run, target_url, case_id):
     return evidence
 
 
+def collect_carousell_demo(case_id):
+
+    from tempfile import TemporaryDirectory
+    from unittest.mock import Mock, patch
+    from io import BytesIO
+    from zipfile import ZipFile
+
+    target_url = (
+        "https://www.carousell.com.my/p/9999999999/"
+    )
+
+    listing = [{
+        "listingId": "9999999999",
+        "listingUrl": target_url,
+        "title": "Demo Sony Camera",
+        "price": "RM 1,450",
+        "currencyCode": "MYR",
+        "condition": "Like new",
+        "sellerName": "Synthetic Test Seller",
+        "description": "Synthetic FYP demonstration listing.",
+        "availability": "InStock",
+        "scrapedAt": datetime.now(timezone.utc).isoformat(),
+        "images": []
+    }]
+
+    raw_response = json.dumps(
+        listing, indent=4
+    ).encode("utf-8")
+
+    client = Mock()
+
+    client.dataset.return_value.get_items_as_bytes.return_value = (
+        raw_response
+    )
+
+    run = {
+        "status": "SUCCEEDED",
+        "id": "TEST-RUN-" + uuid.uuid4().hex[:12],
+        "defaultDatasetId": "TEST-DATASET"
+    }
+
+    with TemporaryDirectory() as folder:
+
+        with patch(
+            __name__ + ".STORAGE_VAULT",
+            Path(folder)
+        ):
+            evidence = process_simulated_apify_run(
+                client,
+                run,
+                target_url,
+                case_id
+            )
+
+        artifacts = []
+
+        for filename in evidence["artifact_paths"]:
+
+            path = Path(filename)
+            data = path.read_bytes()
+
+            artifacts.append({
+                "filename": path.name,
+                "data": data,
+                "sha256": calculate_sha256(data)
+            })
+
+        archive = BytesIO()
+
+        with ZipFile(archive, "w") as zip_file:
+
+            for artifact in artifacts:
+
+                zip_file.writestr(
+                    artifact["filename"],
+                    artifact["data"]
+                )
+
+        return {
+            "case_id": case_id,
+            "title": evidence["title"],
+            "simulated": True,
+            "artifacts": artifacts,
+            "archive": archive.getvalue()
+        }
+
+
 
 
 

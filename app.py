@@ -683,12 +683,16 @@ elif current_user['role'] == 'investigator':
 
         collection_method = st.radio(
             "Collection Method",
-            ["Automatic Collection", "Manual Upload"],
+            ["Automatic Collection", "Manual Upload", "Carousell API Demo"],
             horizontal=True
         )
 
         if collection_method == "Manual Upload":
             show_manual_upload()
+
+        elif collection_method == "Carousell API Demo":
+            from carousell_demo_viewer import show_carousell_demo
+            show_carousell_demo()
 
         else:
             st.markdown(
