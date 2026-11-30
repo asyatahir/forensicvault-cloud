@@ -1,4 +1,4 @@
-
+import os
 import json
 import hashlib
 import re
@@ -225,3 +225,188 @@ def generate_carousell_evidence(
         ],
         "extraction_date": now.isoformat()
     }
+
+def is_carousell_api_enabled():
+
+    return (
+        os.getenv(
+            "ENABLE_CAROUSELL_API", "false"
+        ).strip().lower() == "true"
+    )
+
+
+def get_apify_client():
+
+    if not is_carousell_api_enabled():
+        raise RuntimeError(
+            "Carousell API collection is disabled."
+        )
+
+    if os.getenv(
+        "CAROUSELL_ACCESS_AUTHORIZED", "false"
+    ).strip().lower() != "true":
+        raise RuntimeError(
+            "Carousell collection authorization "
+            "has not been confirmed."
+        )
+
+    token = os.getenv(
+        "APIFY_API_TOKEN", ""
+    ).strip()
+
+    if not token:
+        raise RuntimeError(
+            "Apify API token is not configured."
+        )
+
+    from apify_client import ApifyClient
+
+    return ApifyClient(token)
+
+
+def validate_apify_run(run):
+
+    if not isinstance(run, dict):
+        raise RuntimeError(
+            "No valid Apify run returned."
+        )
+
+    status = run.get("status")
+
+    if status != "SUCCEEDED":
+        raise RuntimeError(
+            "Apify collection did not succeed."
+        )
+
+    run_id = run.get("id")
+    dataset_id = run.get("defaultDatasetId")
+
+    if not isinstance(run_id, str) or not run_id.strip():
+        raise RuntimeError(
+            "Missing Actor run ID."
+        )
+
+    if not isinstance(dataset_id, str) or not dataset_id.strip():
+        raise RuntimeError(
+            "Missing dataset ID."
+        )
+
+    return {
+        "actor_id": ACTOR_ID,
+        "run_id": run_id,
+        "dataset_id": dataset_id,
+        "status": status
+    }
+def retrieve_apify_dataset(client, run):
+
+    provenance = validate_apify_run(run)
+
+    dataset = client.dataset(
+        provenance["dataset_id"]
+    )
+
+    raw_response = dataset.get_items_as_bytes(
+        item_format="json",
+        limit=2,
+        clean=False
+    )
+
+    if not isinstance(raw_response, bytes):
+        raise ValueError(
+            "Invalid dataset response."
+        )
+
+    if not raw_response:
+        raise ValueError(
+            "Empty dataset response."
+        )
+
+    if len(raw_response) > 5 * 1024 * 1024:
+        raise ValueError(
+            "Dataset exceeds size limit."
+        )
+
+    records = json.loads(raw_response)
+
+    if not isinstance(records, list):
+        raise ValueError(
+            "Invalid dataset format."
+        )
+
+    if len(records) != 1:
+        raise ValueError(
+            "Expected exactly one listing."
+        )
+
+    if not isinstance(records[0], dict):
+        raise ValueError(
+            "Invalid listing record."
+        )
+
+    provenance["retrieved_at"] = (
+        datetime.now(timezone.utc).isoformat()
+    )
+
+    provenance["response_sha256"] = (
+        calculate_sha256(raw_response)
+    )
+
+    provenance["record_count"] = len(records)
+
+    return raw_response, provenance
+
+
+
+def process_simulated_apify_run(client, run, target_url, case_id):
+
+    if not case_id.startswith("TEST-"):
+        raise ValueError("Simulation requires a TEST case ID.")
+
+    raw_response, provenance = retrieve_apify_dataset(
+        client, run
+    )
+
+    evidence = generate_carousell_evidence(
+        raw_response=raw_response,
+        target_url=target_url,
+        case_id=case_id,
+        simulated=True
+    )
+
+    provenance["simulated"] = True
+
+    provenance["source_type"] = (
+        "Simulated third-party API dataset"
+    )
+
+    metadata_path = Path(
+        evidence["artifact_paths"][-1]
+    )
+
+    provenance_path = metadata_path.with_name(
+        metadata_path.stem + "_api_provenance.json"
+    )
+
+    with provenance_path.open(
+        "x", encoding="utf-8"
+    ) as file:
+        json.dump(
+            provenance,
+            file,
+            indent=4,
+            ensure_ascii=False
+        )
+
+    evidence["artifact_paths"].append(
+        str(provenance_path)
+    )
+
+    evidence["api_provenance"] = provenance
+
+    return evidence
+
+
+
+
+
+
